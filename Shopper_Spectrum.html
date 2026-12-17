@@ -7842,13 +7842,7 @@ a.anchor-link {
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>(541909, 8) 2022-12-01 08:26:00 2023-12-09 12:50:00
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Exact duplicates 5268
+Exact duplicates 5268
 </pre>
 </div>
 </div>
@@ -8262,7 +8256,12 @@ Name: Quantity, dtype: int64</pre>
 <div class="jp-InputPrompt jp-InputArea-prompt">In [5]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
-<div class="highlight hl-ipython3"><pre><span></span><span class="n">scaler</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">scores</span> <span class="o">=</span> <span class="n">fit</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pipeline</span><span class="w"> </span><span class="kn">import</span> <span class="n">best_parameters</span>
+<span class="n">scaler</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">winner</span><span class="p">,</span> <span class="n">scores</span> <span class="o">=</span> <span class="n">fit</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+<span class="c1"># Compare every candidate before interpreting the winning groups.</span>
+<span class="n">best</span> <span class="o">=</span> <span class="n">best_parameters</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">scaler</span><span class="p">,</span> <span class="n">winner</span><span class="p">,</span> <span class="n">scores</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">scores</span><span class="o">.</span><span class="n">nlargest</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="s1">'Silhouette'</span><span class="p">))</span>
+<span class="n">display</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">best</span><span class="p">[</span><span class="s1">'profiles'</span><span class="p">])</span><span class="o">.</span><span class="n">T</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
 <span class="n">display</span><span class="p">(</span><span class="n">scores</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">4</span><span class="p">))</span>
 <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="mi">2</span><span class="p">)</span>
 <span class="n">scores</span><span class="o">.</span><span class="n">dropna</span><span class="p">()</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="s1">'K'</span><span class="p">,</span><span class="n">y</span><span class="o">=</span><span class="s1">'Inertia'</span><span class="p">,</span><span class="n">marker</span><span class="o">=</span><span class="s1">'o'</span><span class="p">,</span><span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="n">title</span><span class="o">=</span><span class="s1">'K-Means elbow'</span><span class="p">,</span><span class="n">color</span><span class="o">=</span><span class="n">green</span><span class="p">)</span>
@@ -8288,6 +8287,95 @@ Name: Quantity, dtype: int64</pre>
 <div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
 </div>
 <div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>Method</th>
+<th>K</th>
+<th>Inertia</th>
+<th>Silhouette</th>
+<th>DB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>KMeans</td>
+<td>2</td>
+<td>6481.255436</td>
+<td>0.434226</td>
+<td>0.891294</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>Recency</th>
+<th>Frequency</th>
+<th>Monetary</th>
+<th>Customers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>Lower frequency</th>
+<td>95.0</td>
+<td>1.0</td>
+<td>358.38</td>
+<td>2685.0</td>
+</tr>
+<tr>
+<th>Higher frequency</th>
+<td>16.0</td>
+<td>6.0</td>
+<td>2050.08</td>
+<td>1649.0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
@@ -8601,7 +8689,7 @@ Name: Quantity, dtype: int64</pre>
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>Two K-Means groups have the highest silhouette. The decline in inertia slows around three to four groups. Four groups preserve useful differences in order frequency while outperforming Ward at the same count. Davies–Bouldin (DB) is better when lower. The overlapping clusters make borderline assignments uncertain.</p>
+<p>The two-cluster K-Means model has the highest silhouette. The training pipeline saves it in artifacts/best_model.json. Predict Cluster returns its frequency group alongside the independent four-segment prediction from artifacts/model.json. The decline in inertia slows around three to four groups. Four groups preserve useful differences in order frequency while outperforming Ward at the same count. Davies–Bouldin (DB) is better when lower. The overlapping clusters make borderline assignments uncertain.</p>
 <p>The 686 High-Value customers contribute 64% of gross purchases. Regular customers have a median of four orders. Occasional customers last bought a median of 17 days ago versus 173 for At-Risk. Test a second-order offer for recent light buyers and a separate return campaign for inactive buyers. These labels describe observed activity, without a churn outcome.</p>
 </div>
 </div>

@@ -17,8 +17,8 @@ Which shoppers return most often? Which products attract the same buyers? Shoppe
 | Tab | Try this | What to look for |
 |---|---|---|
 | Overview | Select France in the market filter | The summary shows 379 orders. The weekly chart updates. Rankings and segments stay global. |
-| Customer segments | Enter 8 days, 10 orders and 3715.44 total spend. Choose **Predict segment**. | The model returns **High-Value** and shows the segment medians. |
-| Product finder | Type **Party Bunting**, select the exact name and choose **Get recommendations**. | Spotty Bunting ranks first with 299 shared buyers. |
+| Customer segments | Enter 8 days, 10 orders and 3715.44 total spend. Choose **Predict Cluster**. | The app returns **High-Value** and **Higher frequency**. |
+| Product finder | Type **Party Bunting** in **Product Name** and choose **Get Recommendations**. | Spotty Bunting ranks first with 299 shared buyers. |
 | Model evaluation | Compare the silhouette curves and open the cleaning audit. | Inspect the trade-off between statistical separation and the four customer profiles. |
 
 ## What the orders reveal
@@ -40,7 +40,7 @@ The United Kingdom accounts for 16,579 orders. November 2023 has the largest gro
 
 ## Customer segmentation
 
-[Training pipeline](pipeline.py) · [All 14 model comparisons](artifacts/scores.csv) · [Saved model](artifacts/model.json) · [Prediction code](engine.py)
+[Training pipeline](pipeline.py) · [All 14 model comparisons](artifacts/scores.csv) · [Silhouette winner](artifacts/best_model.json) · [Four segments](artifacts/model.json) · [Prediction code](engine.py)
 
 Each customer contributes one row. **Recency** counts calendar days from the last purchase to 9 December 2023. A smaller value means a more recent purchase. **Frequency** counts distinct invoices so a ten-item basket counts as one order. **Monetary value** sums quantity × unit price.
 
@@ -48,12 +48,14 @@ The pipeline applies `log1p` to reduce the influence of extreme values, then sta
 
 | Candidate | Silhouette ↑ | Davies–Bouldin ↓ | K-Means inertia ↓ |
 |---|---:|---:|---:|
-| K-Means, 2 groups | 0.434 | 0.891 | 6,481.26 |
+| K-Means, 2 groups · deployed | 0.434 | 0.891 | 6,481.26 |
 | K-Means, 3 groups | 0.342 | 1.037 | 4,870.93 |
 | **K-Means, 4 groups · deployed** | **0.337** | **1.013** | **3,955.71** |
 | Ward, 4 groups | 0.249 | 1.172 | — |
 
-**Why four groups?** Two groups score highest on silhouette. Inertia falls more slowly as the number of groups increases. Four groups preserve the distinction between recent light buyers and inactive shoppers, whose median recencies differ by 156 days. K-Means has the better silhouette and lower Davies–Bouldin score of the two four-group candidates.
+**Why two outputs?** The pipeline selects the highest silhouette across all 14 candidates and saves the winning two-cluster model. Its lower-frequency group has 2,685 customers with a median of one order. The higher-frequency group has 1,649 customers with a median of six orders. The prediction uses all three RFM inputs.
+
+The app also runs an independent four-segment model. Inertia falls more slowly as the number of groups increases. Four groups preserve the distinction between recent light buyers and inactive shoppers, whose median recencies differ by 156 days. K-Means has the better silhouette and lower Davies–Bouldin score of the two four-group candidates.
 
 The app loads the fitted means, scales, centroids and labels from JSON. It applies the training transformation and assigns the nearest centroid. The labels reflect observed group medians. At-Risk describes inactivity and does not estimate a probability of churn.
 
@@ -63,7 +65,7 @@ The [item-based recommender](pipeline.py) builds a sparse binary matrix with one
 
 **Similarity = shared buyers ÷ √(buyers of A × buyers of B)**
 
-Each product needs at least five buyers and each pair needs three shared buyers. The search box offers 3,229 of 3,861 descriptions with five qualifying matches. The model excludes the query item. Rare and unseen items may lack enough history. Changes to a description can split the history of a single stock code.
+Each product needs at least five buyers and each pair needs three shared buyers. The text box accepts partial names and suggests close matches. The catalog covers 3,229 of 3,861 descriptions with five qualifying matches. The model excludes the query item. Rare and unseen items may lack enough history. Changes to a description can split the history of a single stock code.
 
 <details>
 <summary>See all five results for Party Bunting</summary>
@@ -166,4 +168,4 @@ The [test suite](test_project.py) checks cleaning and RFM calculations, saved pr
 | Where are the country, product, time series, order value and RFM plots? | [Executed notebook with six figures](Shopper_Spectrum.ipynb) |
 | How were the clusters selected and interpreted? | [Model comparisons](artifacts/scores.csv), [segment profiles](artifacts/segments.csv) and the notebook scatter plot |
 | Where are the similarity heatmap and basket evaluation? | [Notebook, final analysis cells](Shopper_Spectrum.ipynb) and [evaluation counts](artifacts/model.json) |
-| Can I use both models without installing Python? | [Live dashboard](https://shopper-spectrum-ankit.streamlit.app/) |
+| Can I use both features without installing Python? | [Live dashboard](https://shopper-spectrum-ankit.streamlit.app/) |

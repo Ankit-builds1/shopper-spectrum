@@ -3,7 +3,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from engine import OUT, predict, read
+from engine import OUT, find_products, predict, read
 
 st.set_page_config(page_title="Shopper Spectrum", page_icon="◩", layout="wide")
 st.html("""<style>
@@ -26,6 +26,7 @@ h1,h2,h3{letter-spacing:-.04em}
 def load():
     return (
         read("model"),
+        read("best_model"),
         read("neighbors"),
         *(
             pd.read_csv(OUT / f"{f}.csv")
@@ -34,7 +35,7 @@ def load():
     )
 
 
-m, graph, r, d, p, scores = load()
+m, best, graph, r, d, p, scores = load()
 d.Day = pd.to_datetime(d.Day)
 colors = {
     "High-Value": "#12675b",
@@ -198,16 +199,22 @@ with segments:
     with a.container(border=True):
         st.subheader("Classify a customer")
         with st.form("classify"):
-            days = st.number_input("Days since last purchase", 0, 36500, 17)
-            orders = st.number_input("Distinct orders", 1, 1000000, 2)
-            spend = st.number_input("Total spend", 0.01, 1e10, 467.28)
-            submit = st.form_submit_button("Predict segment", type="primary")
+            days = st.number_input("Recency (days since last purchase)", 0, 36500, 17)
+            orders = st.number_input("Frequency (distinct orders)", 1, 1000000, 2)
+            spend = st.number_input("Monetary (total spend)", 0.01, 1e10, 467.28)
+            submit = st.form_submit_button("Predict Cluster", type="primary")
         if submit:
             label = predict(m, days, orders, spend)
-            st.success(label)
+            group = predict(best, days, orders, spend)
+            st.success(f"Customer segment · {label}")
+            st.write(f"Best-scoring cluster · **{group}**")
+            st.caption(
+                "The four-group model names the segment. The highest-silhouette model assigns one of two groups using the same RFM inputs."
+            )
+
             med = profiles.loc[label]
             st.write(
-                f"Typical shopper in this group · {med.Recency:.0f} days since purchase, {med.Frequency:.0f} orders and {med.Monetary:,.2f} spent."
+                f"Typical shopper in the {label} segment · {med.Recency:.0f} days since purchase, {med.Frequency:.0f} orders and {med.Monetary:,.2f} spent."
             )
             if any(
                 v > r["Max" + key].max()
@@ -248,18 +255,25 @@ with recs:
     st.write(
         f"Search {len(graph):,} products to find items bought by similar groups of customers."
     )
-    names = sorted(graph)
-    name = st.selectbox(
-        "Product name",
-        names,
-        index=names.index("JUMBO BAG RED RETROSPOT"),
-        format_func=str.title,
-    )
-    if st.button("Get recommendations", type="primary"):
-        st.session_state.seed = name
-    if st.session_state.get("seed", "JUMBO BAG RED RETROSPOT") == name:
+
+    def use_suggestion(item):
+        st.session_state.product = item.title()
+        st.session_state.lookup = item.title()
+
+    with st.form("recommend"):
+        query = st.text_input(
+            "Product Name", key="product", placeholder="Try Party Bunting"
+        )
+        if st.form_submit_button("Get Recommendations", type="primary"):
+            st.session_state.lookup = query
+
+    if "lookup" in st.session_state:
+        name, suggestions = find_products(graph, st.session_state.lookup)
+    else:
+        name, suggestions = None, []
+    if name:
         with st.container(border=True):
-            st.subheader("Top five matches")
+            st.subheader(f"Top five matches for {name.title()}")
             for i, (item, score, shared) in enumerate(graph[name], 1):
                 a, b, c = st.columns([3, 2, 1])
                 a.write(f"{i:02}　{item.title()}")
@@ -268,8 +282,23 @@ with recs:
         st.caption(
             "Similarity measures buyer overlap across all orders. Each shopper counts once per item. A score is not a purchase probability."
         )
+    elif suggestions:
+        st.info("Choose a matching product to see its five recommendations.")
+        for item in suggestions:
+            st.button(
+                item.title(),
+                key="suggest_" + item,
+                on_click=use_suggestion,
+                args=(item,),
+            )
+    elif "lookup" in st.session_state:
+        st.warning(
+            "Enter a product name."
+            if not query.strip()
+            else "No supported match. Try Party Bunting or Jumbo Bag Red Retrospot."
+        )
     else:
-        st.info("Select Get recommendations to rank matches for this product.")
+        st.caption("Enter a full product name or part of a name to see suggestions.")
 
 with validation:
     st.title("Model evaluation")
@@ -293,6 +322,11 @@ with validation:
     st.write(
         "Two clusters scored highest on silhouette (0.434). Four K-Means groups (0.337) separate recent light buyers from inactive customers and regular shoppers from the highest spenders. Ward scored 0.249 at four groups."
     )
+    st.subheader("Best model by silhouette")
+    st.caption(
+        f"{best['method']} · {best['k']} clusters · silhouette {best['silhouette']:.3f} · median RFM values"
+    )
+    st.dataframe(pd.DataFrame(best["profiles"]).T.round(2))
     with st.expander("Cleaning audit and model scores"):
         st.json(m["audit"])
         st.write(f"{m['rows']:,} purchase lines retained")

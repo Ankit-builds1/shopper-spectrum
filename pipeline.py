@@ -53,6 +53,7 @@ def fit(r):
     scaler = StandardScaler()
     x = scaler.fit_transform(np.log1p(r))
     scores = []
+    best_score = -np.inf
     with threadpool_limits(limits=1):
         for k in range(2, 9):
             for algo, model in [
@@ -69,13 +70,43 @@ def fit(r):
                         davies_bouldin_score(x, y),
                     ]
                 )
+                if scores[-1][3] > best_score:
+                    best_score = scores[-1][3]
+                    winner = model
                 if k == 4 and algo == "KMeans":
                     chosen = model
     return (
         scaler,
         chosen,
+        winner,
         pd.DataFrame(scores, columns=["Method", "K", "Inertia", "Silhouette", "DB"]),
     )
+
+
+def best_parameters(r, scaler, winner, scores):
+    """Export the silhouette winner independently of the four segment profiles."""
+    top = scores.loc[scores.Silhouette.idxmax()]
+    if top.Method != "KMeans" or top.K != 2:
+        raise ValueError("Review inference and cluster labels for the new winner")
+    groups = r.groupby(winner.labels_)
+    medians = groups.median()
+    low = medians.Frequency.idxmin()
+    if medians.Frequency.nunique() != 2:
+        raise ValueError("Review frequency labels for tied medians")
+    labels = ["Lower frequency" if i == low else "Higher frequency" for i in range(2)]
+    return {
+        "method": top.Method,
+        "k": int(top.K),
+        "silhouette": float(top.Silhouette),
+        "mean": scaler.mean_.tolist(),
+        "scale": scaler.scale_.tolist(),
+        "centers": winner.cluster_centers_.tolist(),
+        "labels": labels,
+        "profiles": {
+            labels[i]: {**row.to_dict(), "Customers": int(groups.size()[i])}
+            for i, row in medians.iterrows()
+        },
+    }
 
 
 def neighbors(d):
@@ -156,7 +187,9 @@ def build():
     OUT.mkdir(exist_ok=True)
     d, audit = clean(pd.read_csv(SOURCE, parse_dates=["InvoiceDate"]))
     r = features(d)
-    scaler, model, scores = fit(r)
+    scaler, model, winner, scores = fit(r)
+    best = best_parameters(r, scaler, winner, scores)
+    (OUT / "best_model.json").write_text(json.dumps(best, indent=2))
     labels = labels_for(r, model)
     r["Segment"] = np.take(labels, model.labels_)
     r.to_csv(OUT / "customers.csv", index=False)

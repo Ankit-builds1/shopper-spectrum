@@ -1,7 +1,7 @@
 import pandas as pd
 from streamlit.testing.v1 import AppTest
 
-from engine import OUT, predict, read
+from engine import OUT, find_products, predict, read
 from pipeline import clean, features
 
 
@@ -54,11 +54,53 @@ def test_app():
     app.number_input[0].set_value(173)
     app.number_input[1].set_value(1)
     app.number_input[2].set_value(296.67)
+    assert app.button[0].label == "Predict Cluster"
     app.button[0].click().run()
-    assert app.success[0].value == "At-Risk"
-    app.selectbox[2].select("PARTY BUNTING").run()
+    assert "At-Risk" in app.success[0].value
+    assert any("Lower frequency" in x.value for x in app.markdown)
+    assert app.text_input[0].label == "Product Name"
+    assert app.button[1].label == "Get Recommendations"
+    app.text_input[0].set_value("  Party   bunting ")
     app.button[1].click().run()
     assert not app.exception
     expected = read("neighbors")["PARTY BUNTING"]
     for product, _, _ in expected:
         assert any(product.title() in x.value for x in app.markdown)
+
+
+def test_silhouette_winner():
+    best = read("best_model")
+    scores = pd.read_csv(OUT / "scores.csv")
+    top = scores.loc[scores.Silhouette.idxmax()]
+    assert best["method"] == top.Method
+    assert best["k"] == top.K == len(best["centers"])
+    assert abs(best["silhouette"] - top.Silhouette) < 1e-12
+    assert sum(g["Customers"] for g in best["profiles"].values()) == 4334
+    for label, group in best["profiles"].items():
+        assert (
+            predict(best, group["Recency"], group["Frequency"], group["Monetary"])
+            == label
+        )
+    if (OUT / "customers.csv").exists():
+        from collections import Counter
+
+        customers = pd.read_csv(OUT / "customers.csv")
+        assert Counter(
+            predict(best, a, b, c) for a, b, c in customers.iloc[:, :3].values
+        ) == {label: g["Customers"] for label, g in best["profiles"].items()}
+
+
+def test_search_recovery():
+    graph = read("neighbors")
+    assert find_products(graph, "  ") == (None, [])
+    assert "PARTY BUNTING" in find_products(graph, "Party Buntin")[1]
+    app = AppTest.from_file("app.py", default_timeout=30).run()
+    app.text_input[0].set_value("bunting")
+    app.button[1].click().run()
+    next(b for b in app.button if b.label == "Party Bunting").click().run()
+    assert any("Spotty Bunting" in x.value for x in app.markdown)
+    for invalid in ["", "zzzzzzzzzzzzzz"]:
+        app.text_input[0].set_value(invalid)
+        app.button[1].click().run()
+        assert app.warning and not app.exception
+        assert not any("Spotty Bunting" in x.value for x in app.markdown)
