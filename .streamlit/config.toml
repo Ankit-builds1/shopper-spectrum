@@ -1,0 +1,11 @@
+[theme]
+base="light"
+primaryColor="#146758"
+backgroundColor="#f6f7f4"
+secondaryBackgroundColor="#ffffff"
+textColor="#183531"
+[client]
+toolbarMode="minimal"
+[browser]
+gatherUsageStats=false
+
