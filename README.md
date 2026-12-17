@@ -2,7 +2,7 @@
 
 **Customer segmentation and product recommendations in e-commerce**
 
-[Open the live dashboard](https://shopper-spectrum-ankit.streamlit.app/) Â· [Read the executed notebook](Shopper_Spectrum.ipynb) Â· [Download the HTML report](https://github.com/Ankit-builds1/shopper-spectrum/raw/refs/heads/main/Shopper_Spectrum.html) Â· [Get the source data](https://drive.google.com/file/d/1rzRwxm_CJxcRzfoo9Ix37A2JTlMummY-/view)
+[Open the live dashboard](https://shopper-spectrum-ankit.streamlit.app/) · [Read the executed notebook](Shopper_Spectrum.ipynb) · [Download the HTML report](https://github.com/Ankit-builds1/shopper-spectrum/raw/refs/heads/main/Shopper_Spectrum.html) · [Get the source data](https://drive.google.com/file/d/1rzRwxm_CJxcRzfoo9Ix37A2JTlMummY-/view)
 
 Which shoppers return most often? Which products attract the same buyers? Shopper Spectrum uses order histories to group customers by buying behavior and recommend five products for a selected item.
 
@@ -32,7 +32,7 @@ The 686 High-Value shoppers represent **15.8% of customers and 64.0% of gross pu
 | Occasional | 820 | 17 | 2 | 467.28 | 443,648.20 |
 | At-Risk | 1,646 | 173 | 1 | 296.67 | 570,883.17 |
 
-[Segment statistics](artifacts/segments.csv) Â· [Daily market totals](artifacts/daily.csv) Â· [Product rankings](artifacts/products.csv)
+[Segment statistics](artifacts/segments.csv) · [Daily market totals](artifacts/daily.csv) · [Product rankings](artifacts/products.csv)
 
 The United Kingdom accounts for 16,579 orders. November 2023 has the largest gross purchase total among complete months. December 2023 contains only nine days.
 
@@ -40,20 +40,20 @@ The United Kingdom accounts for 16,579 orders. November 2023 has the largest gro
 
 ## Customer segmentation
 
-[Training pipeline](pipeline.py) Â· [All 14 model comparisons](artifacts/scores.csv) Â· [Saved model](artifacts/model.json) Â· [Prediction code](engine.py)
+[Training pipeline](pipeline.py) · [All 14 model comparisons](artifacts/scores.csv) · [Saved model](artifacts/model.json) · [Prediction code](engine.py)
 
-Each customer contributes one row. **Recency** counts calendar days from the last purchase to 9 December 2023. A smaller value means a more recent purchase. **Frequency** counts distinct invoices so a ten-item basket counts as one order. **Monetary value** sums quantity Ã— unit price.
+Each customer contributes one row. **Recency** counts calendar days from the last purchase to 9 December 2023. A smaller value means a more recent purchase. **Frequency** counts distinct invoices so a ten-item basket counts as one order. **Monetary value** sums quantity × unit price.
 
 The pipeline applies `log1p` to reduce the influence of extreme values, then standardizes each feature. It evaluates K-Means and Ward hierarchical clustering for 2 through 8 groups. K-Means uses 30 initializations and random seed 42.
 
-| Candidate | Silhouette â†‘ | Daviesâ€“Bouldin â†“ | K-Means inertia â†“ |
+| Candidate | Silhouette ↑ | Davies–Bouldin ↓ | K-Means inertia ↓ |
 |---|---:|---:|---:|
 | K-Means, 2 groups | 0.434 | 0.891 | 6,481.26 |
 | K-Means, 3 groups | 0.342 | 1.037 | 4,870.93 |
-| **K-Means, 4 groups Â· deployed** | **0.337** | **1.013** | **3,955.71** |
-| Ward, 4 groups | 0.249 | 1.172 | â€” |
+| **K-Means, 4 groups · deployed** | **0.337** | **1.013** | **3,955.71** |
+| Ward, 4 groups | 0.249 | 1.172 | — |
 
-**Why four groups?** Two groups score highest on silhouette. Inertia falls more slowly as the number of groups increases. Four groups preserve the distinction between recent light buyers and inactive shoppers, whose median recencies differ by 156 days. K-Means has the better silhouette and lower Daviesâ€“Bouldin score of the two four-group candidates.
+**Why four groups?** Two groups score highest on silhouette. Inertia falls more slowly as the number of groups increases. Four groups preserve the distinction between recent light buyers and inactive shoppers, whose median recencies differ by 156 days. K-Means has the better silhouette and lower Davies–Bouldin score of the two four-group candidates.
 
 The app loads the fitted means, scales, centroids and labels from JSON. It applies the training transformation and assigns the nearest centroid. The labels reflect observed group medians. At-Risk describes inactivity and does not estimate a probability of churn.
 
@@ -61,7 +61,7 @@ The app loads the fitted means, scales, centroids and labels from JSON. It appli
 
 The [item-based recommender](pipeline.py) builds a sparse binary matrix with one row per product description and one column per customer. Buying a product several times still counts as one buyer. It ranks products by the cosine similarity of their buyer vectors.
 
-**Similarity = shared buyers Ã· âˆš(buyers of A Ã— buyers of B)**
+**Similarity = shared buyers ÷ √(buyers of A × buyers of B)**
 
 Each product needs at least five buyers and each pair needs three shared buyers. The search box offers 3,229 of 3,861 descriptions with five qualifying matches. The model excludes the query item. Rare and unseen items may lack enough history. Changes to a description can split the history of a single stock code.
 
@@ -111,7 +111,7 @@ flowchart TD
 ```
 
 <details>
-<summary>Cleaning audit Â· 541,909 source rows to 391,153 merchandise lines</summary>
+<summary>Cleaning audit · 541,909 source rows to 391,153 merchandise lines</summary>
 
 | Sequential filter | Removed | Remaining |
 |---|---:|---:|
